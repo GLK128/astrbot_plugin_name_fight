@@ -2805,5 +2805,173 @@
         ]
       }
     ]
+  },
+  {
+    "id": "wheel_wulun",
+    "name": "五轮大转",
+    "type": "hidden_weapon",
+    "description": "雪山密宗绝顶暗兵法门，以金、银、铜、铁、铅五只飞轮运转周天。飞轮离手后可贴地滑旋、绕背回击、双轮交剪乃至五轮结阵合围，专以「梵轮印」叠层共振引爆真伤，破甲慑兵无坚不摧。",
+    "combat_summary": "高机制印记引爆型暗器绝学。多招式可为对手叠加「梵轮印」，叠满三层或被绝技「五轮大转」命中即刻引爆无视防御的共振真伤；兼备绕背暴击、双轮缴械、破甲与穿防手段。",
+    "stat_modifiers": {
+      "atk": 1.03,
+      "spd": 1.07,
+      "crt": 1.08,
+      "eva": 1.04
+    },
+    "target_bias": {
+      "head": 1.12,
+      "chest": 1.15,
+      "abdomen": 1.0,
+      "arm": 1.15,
+      "leg": 0.92
+    },
+    "crit_reactions": [
+      "金轮呼啸旋转如雷霆破空！{defender} 只觉护体劲气被锋利轮齿撕开一道缺口，气血剧震！",
+      "五轮共振发出摄人心魄的梵音鸣响，{defender} 耳膜轰鸣、身形踉跄，险些握不住兵刃！",
+      "飞轮在半空划出诡谲弧线骤然折返，狠狠斩在 {defender} 毫无防备的要害之处！"
+    ],
+    "moves": [
+      {
+        "name": "轮起无常",
+        "damage_multiplier": 0.86,
+        "template": "{attacker} 反手低甩一记贴地飞轮，「{move_name}」借地面反震之势斜掠 {defender} 的{body_part}并顺势回旋归手。",
+        "effects": [
+          {
+            "type": "wheel_mark",
+            "chance": 0.55,
+            "max_stacks": 3,
+            "detonate_scale": 0.31
+          }
+        ]
+      },
+      {
+        "name": "日轮坠地",
+        "damage_multiplier": 0.94,
+        "template": "{attacker} 将金轮高抛入云旋即俯压坠落，「{move_name}」触地猛然弹起，刁钻斜挑 {defender} 的{body_part}！",
+        "effects": [
+          {
+            "type": "wheel_mark",
+            "chance": 0.55,
+            "part_bonus": {
+              "chest": 0.15
+            },
+            "max_stacks": 3,
+            "detonate_scale": 0.31
+          }
+        ]
+      },
+      {
+        "name": "回旋截脉",
+        "damage_multiplier": 0.96,
+        "armor_pierce": 0.22,
+        "crit_bonus": 12,
+        "template": "{attacker} 挥袖将飞轮远掷越过敌身，一式「{move_name}」绕至身后骤然回旋折返，狠狠袭向 {defender} 的{body_part}！",
+        "effects": [
+          {
+            "type": "slowed",
+            "chance": 0.24,
+            "part_bonus": {
+              "head": 0.1,
+              "leg": 0.1
+            },
+            "duration": 2,
+            "spd_multiplier": 0.85
+          }
+        ]
+      },
+      {
+        "name": "双轮剪影",
+        "damage_multiplier": 0.98,
+        "template": "{attacker} 双腕分掷金银二轮，「{move_name}」自左右两翼同时合拢如剪刀般夹击 {defender} 的{body_part}！",
+        "effects": [
+          {
+            "type": "disarmed",
+            "chance": 0.16,
+            "part_bonus": {
+              "arm": 0.14
+            },
+            "duration": 1
+          },
+          {
+            "type": "wheel_mark",
+            "chance": 0.5,
+            "max_stacks": 3,
+            "detonate_scale": 0.31
+          }
+        ]
+      },
+      {
+        "name": "逆转乾坤",
+        "damage_multiplier": 1.04,
+        "template": "{attacker} 沉身催动巨轮绕腰疾转，「{move_name}」骤然炸出金墨曼荼罗气浪，震击 {defender} 的{body_part}！",
+        "effects": [
+          {
+            "type": "armor_broken",
+            "chance": 0.26,
+            "duration": 2,
+            "def_multiplier": 0.8
+          },
+          {
+            "type": "wheel_mark",
+            "chance": 0.55,
+            "max_stacks": 3,
+            "detonate_scale": 0.31
+          }
+        ]
+      },
+      {
+        "name": "金刚碾岳",
+        "damage_multiplier": 1.12,
+        "armor_pierce": 0.28,
+        "template": "{attacker} 立轮如巨锯重重压向地面，「{move_name}」犁出漫天赤金火星与墨尘，呼啸碾向 {defender} 的{body_part}！",
+        "effects": [
+          {
+            "type": "bleeding",
+            "chance": 0.3,
+            "part_bonus": {
+              "leg": 0.14
+            },
+            "duration": 2,
+            "atk_scale": 0.22
+          },
+          {
+            "type": "wheel_mark",
+            "chance": 0.6,
+            "max_stacks": 3,
+            "detonate_scale": 0.31
+          }
+        ]
+      },
+      {
+        "name": "五轮凌空",
+        "damage_multiplier": 1.16,
+        "crit_bonus": 8,
+        "template": "{attacker} 纵身掠空结印，五只金轮在苍穹排成半月阵势，「{move_name}」先后激射贯落 {defender} 的{body_part}！",
+        "effects": [
+          {
+            "type": "wheel_mark",
+            "chance": 0.85,
+            "max_stacks": 3,
+            "detonate_scale": 0.31
+          }
+        ]
+      },
+      {
+        "name": "绝技·五轮大转",
+        "damage_multiplier": 1.28,
+        "armor_pierce": 0.35,
+        "detonate_mark": true,
+        "detonate_scale": 0.35,
+        "template": "五轮合璧，法相镇世！{attacker} 凌空结金刚法印，绝技「{move_name}」唤出五只巨型梵轮自五方锁住 {defender} 向心急缩轰爆，直震其{body_part}！",
+        "effects": [
+          {
+            "type": "wheel_mark",
+            "chance": 0.65,
+            "max_stacks": 3,
+            "detonate_scale": 0.32
+          }
+        ]
+      }
+    ]
   }
 ]

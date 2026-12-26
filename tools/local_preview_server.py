@@ -215,11 +215,12 @@ PREVIEW_HTML = """<!doctype html>
 
     const DURATION = 2400;
     const orderedMoves = [
+      ...masterMoves.filter((m) => m.id === 'wheel_wulun'),
       ...masterMoves.filter((m) => m.id === 'flute_yuxiao'),
       ...masterMoves.filter((m) => m.id === 'claw_jiuyin'),
       ...masterMoves.filter((m) => m.id === 'palm_xianglong'),
       ...expandedMoves.filter((m) => m.id === 'whip_baimang'),
-      ...masterMoves.filter((m) => m.id !== 'palm_xianglong' && m.id !== 'claw_jiuyin' && m.id !== 'flute_yuxiao'),
+      ...masterMoves.filter((m) => m.id !== 'palm_xianglong' && m.id !== 'claw_jiuyin' && m.id !== 'flute_yuxiao' && m.id !== 'wheel_wulun'),
     ];
 
     const moveSelect = document.getElementById('move-select');
@@ -234,7 +235,7 @@ PREVIEW_HTML = """<!doctype html>
     const qMove = qs.get('move');
     let defaultIdx = orderedMoves.findIndex((m) => (!qArt || m.id === qArt) && (!qMove || m.move === qMove));
     if (defaultIdx < 0 && qArt) defaultIdx = orderedMoves.findIndex((m) => m.id === qArt);
-    if (defaultIdx < 0) defaultIdx = orderedMoves.findIndex((m) => m.id === 'flute_yuxiao' && m.move === '绝技·碧海潮生曲');
+    if (defaultIdx < 0) defaultIdx = orderedMoves.findIndex((m) => m.id === 'wheel_wulun' && m.move === '绝技·五轮大转');
     moveSelect.value = String(Math.max(0, defaultIdx));
 
     const themeSelect = document.getElementById('theme-select');
@@ -255,7 +256,7 @@ PREVIEW_HTML = """<!doctype html>
     const ctxBot = document.getElementById('canvas-bot').getContext('2d');
 
     const preload = Promise.all(
-      ['bihai-wave', 'yuxiao-sonic', 'taohua-petals', 'bihai-neigong', 'qimen-step', 'jiuyin-claw', 'jiuyin-sky-claw', 'claw-rend', 'jiuyin-vortex', 'jiuyin-neigong', 'luoxuan-step', 'dragon-surge', 'palm-burst', 'ground-quake', 'crescent', 'fissure', 'python-wash', 'whip-sweep'].map(
+      ['dharma-wheel', 'wheel-saw', 'mandala-burst', 'longxiang-phantom', 'jialuoluo-wing', 'bihai-wave', 'yuxiao-sonic', 'taohua-petals', 'bihai-neigong', 'qimen-step', 'jiuyin-claw', 'jiuyin-sky-claw', 'claw-rend', 'jiuyin-vortex', 'jiuyin-neigong', 'luoxuan-step', 'dragon-surge', 'palm-burst', 'ground-quake', 'crescent', 'fissure', 'python-wash', 'whip-sweep'].map(
         (n) => new Promise((res) => {
           const im = new Image();
           im.onload = im.onerror = () => res();
@@ -279,23 +280,28 @@ PREVIEW_HTML = """<!doctype html>
       const exp = expandedMoveFor({ martialArtId: art.id, move: art.move });
       const damage = master ? (master.ultimate ? 380 : Math.round(185 * master.power)) : exp ? (exp.ultimate ? 360 : Math.round(180 * exp.power)) : 200;
       const missed = missedCheck.checked;
+      const isWulun = art.id === 'wheel_wulun';
       const isYuxiao = art.id === 'flute_yuxiao';
       const isJiuyin = art.id === 'claw_jiuyin';
-      const innerMeta = isYuxiao
-        ? { id: 'bihai_xinjing', name: '碧海心经' }
-        : isJiuyin
-          ? { id: 'jiuyin_zhenjing', name: '九阴真经' }
-          : { id: 'xianglong_hunyuan_gong', name: '擒龙混元功' };
-      const lightMeta = isYuxiao
-        ? { id: 'qimen_bagua_bu', name: '奇门八卦步' }
-        : isJiuyin
-          ? { id: 'luoxuan_jiuying', name: '螺旋九影' }
-          : { id: 'youlong_tabu', name: '游龙踏步' };
+      const innerMeta = isWulun
+        ? { id: 'longxiang_banruo', name: '龙象般若功' }
+        : isYuxiao
+          ? { id: 'bihai_xinjing', name: '碧海心经' }
+          : isJiuyin
+            ? { id: 'jiuyin_zhenjing', name: '九阴真经' }
+            : { id: 'xianglong_hunyuan_gong', name: '擒龙混元功' };
+      const lightMeta = isWulun
+        ? { id: 'jialuoluo_shenfa', name: '迦楼罗身法' }
+        : isYuxiao
+          ? { id: 'qimen_bagua_bu', name: '奇门八卦步' }
+          : isJiuyin
+            ? { id: 'luoxuan_jiuying', name: '螺旋九影' }
+            : { id: 'youlong_tabu', name: '游龙踏步' };
       if (innerCheck.parentElement?.lastChild) innerCheck.parentElement.lastChild.textContent = ` ${innerMeta.name}`;
       if (lightCheck.parentElement?.lastChild) lightCheck.parentElement.lastChild.textContent = ` ${lightMeta.name}`;
 
       const actor = {
-        name: isYuxiao ? '黄药师' : art.id === 'palm_xianglong' ? '洪七公' : isJiuyin ? '梅超风' : art.name,
+        name: isWulun ? '金轮法王' : isYuxiao ? '黄药师' : art.id === 'palm_xianglong' ? '洪七公' : isJiuyin ? '梅超风' : art.name,
         stats: { hp: 1000, spd: 60 },
         currentHp: 1000,
         martialArt: { id: art.id, name: art.name, type: art.type },
@@ -317,7 +323,17 @@ PREVIEW_HTML = """<!doctype html>
 
       const events = [{ type: 'battle_start', time: 0 }];
       if (innerCheck.checked) {
-        events.push(isYuxiao ? {
+        events.push(isWulun ? {
+          type: 'passive_trigger',
+          time: 220,
+          action: 1,
+          actor: side,
+          target: side,
+          effect: 'stacking_offense',
+          status: 'stacking_offense',
+          stacks: 3,
+          sourceSkill: { category: 'neigong', id: 'longxiang_banruo', name: '龙象般若功' },
+        } : isYuxiao ? {
           type: 'heal',
           time: 220,
           action: 1,
@@ -354,7 +370,16 @@ PREVIEW_HTML = """<!doctype html>
         });
       }
       if (lightCheck.checked) {
-        events.push(isYuxiao ? {
+        events.push(isWulun ? {
+          type: 'passive_trigger',
+          time: 280,
+          action: 1,
+          actor: side,
+          target: side,
+          effect: 'dodge_gauge_boost',
+          gaugeValue: 86,
+          sourceSkill: { category: 'qinggong', id: 'jialuoluo_shenfa', name: '迦楼罗身法' },
+        } : isYuxiao ? {
           type: 'passive_trigger',
           time: 280,
           action: 1,
@@ -381,6 +406,18 @@ PREVIEW_HTML = """<!doctype html>
           sourceSkill: { category: 'qinggong', id: 'youlong_tabu', name: '游龙踏步' },
         });
       }
+      if (isWulun) {
+        events.push({
+          type: 'status_apply',
+          time: 100,
+          action: 0,
+          actor: side,
+          target,
+          status: 'wheel_mark',
+          stacks: 2,
+          duration: 99,
+        });
+      }
       events.push(
         { type: 'turn_start', time: 200, action: 1, actor: side },
         { type: 'attack', time: 750, action: 1, actor: side, target, martialArtId: art.id, move: art.move, weaponType: art.type, moveIndex: 7 },
@@ -399,6 +436,22 @@ PREVIEW_HTML = """<!doctype html>
               crit: Boolean(master?.ultimate || exp?.ultimate),
               bodyPartKey: 'chest',
             },
+      );
+      if (isWulun && !missed && master?.ultimate) {
+        events.push({
+          type: 'damage',
+          time: 1200,
+          action: 1,
+          actor: side,
+          target,
+          cause: 'mark_detonate',
+          amount: 140,
+          hpAfter: 1000 - damage - 140,
+          maxHp: 1000,
+          bodyPartKey: 'chest',
+        });
+      }
+      events.push(
         { type: 'turn_end', time: 1950, action: 1 },
         { type: 'battle_end', time: 2600 },
       );

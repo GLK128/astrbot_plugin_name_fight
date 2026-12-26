@@ -1,3 +1,5 @@
+import { getWulunAsset } from './wulunArts.js';
+
 export function drawWeapon(ctx, weapon, ink, time) {
     ctx.save();
     ctx.strokeStyle = ink;
@@ -77,6 +79,48 @@ export function drawWeapon(ctx, weapon, ink, time) {
             ctx.arc(hx, 0, 1.0, 0, Math.PI * 2);
             ctx.fill();
         }
+    }
+    else if (weapon === 'chakram') {
+        const spin = time * 0.008;
+        const img = getWulunAsset('dharma-wheel');
+        ctx.save();
+        ctx.translate(18, 0);
+        ctx.rotate(spin);
+        if (img) {
+            const d = 54;
+            ctx.drawImage(img, -d * 0.5, -d * 0.5, d, d);
+        } else {
+            ctx.strokeStyle = '#1e1612';
+            ctx.lineWidth = 4.6;
+            ctx.beginPath();
+            ctx.arc(0, 0, 15, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(0, 0, 15, 0, Math.PI * 2);
+            ctx.stroke();
+            for (let k = 0; k < 8; k++) {
+                const a = (k * Math.PI) / 4;
+                const c = Math.cos(a), s = Math.sin(a);
+                ctx.fillStyle = '#3f3f46';
+                ctx.strokeStyle = '#1e1612';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(c * 14.5 - s * 3.0, s * 14.5 + c * 3.0);
+                ctx.lineTo(c * 24 + s * 2.2, s * 24 - c * 2.2);
+                ctx.lineTo(c * 14.5 + s * 2.6, s * 14.5 - c * 2.6);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                line(c * 3.5, s * 3.5, c * 14, s * 14, 1.5, '#d97706');
+            }
+            ctx.fillStyle = '#d97706';
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
     }
     else if (weapon === 'needles') {
         line(-5, -5, 16, -5, 3);

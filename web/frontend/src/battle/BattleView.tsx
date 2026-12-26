@@ -38,7 +38,7 @@ export function BattleView({ battle, playback, startBattle, showResult = true, d
     for(const ev of battle.events){
       if(ev.time<=prev || ev.time>curr) continue;
       if(ev.type==='attack'){
-        const isUlt=Boolean(ev.move?.startsWith('绝技')||ev.move?.startsWith('绝招')||ev.move==='万剑归宗'||ev.move==='飞龙在天'||ev.move==='摧坚神爪'||ev.move==='碧波逐浪');
+        const isUlt=Boolean(ev.move?.startsWith('绝技')||ev.move?.startsWith('绝招')||ev.move==='万剑归宗'||ev.move==='飞龙在天'||ev.move==='摧坚神爪'||ev.move==='碧波逐浪'||ev.move==='五轮凌空'||ev.move==='金刚碾岳');
         const crimson=ev.martialArtId==='blade_chixiao'||ev.martialArtId==='palm_xianglong';
         if(isUlt) wuxiaAudio.playUltimateGuqin();
         wuxiaAudio.playSlash(isUlt,crimson);

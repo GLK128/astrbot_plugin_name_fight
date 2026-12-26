@@ -3,6 +3,7 @@ import { ease } from './choreography.js';
 import { xianglongArt, xianglongMotion, drawXianglongEffects } from './xianglongArts.js';
 import { jiuyinArt, jiuyinMotion, drawJiuyinEffects } from './jiuyinArts.js';
 import { yuxiaoArt, yuxiaoMotion, drawYuxiaoEffects } from './yuxiaoArts.js';
+import { wulunArt, wulunMotion, drawWulunEffects } from './wulunArts.js';
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const smooth = (x) => { const v = clamp(x); return v * v * (3 - 2 * v); };
@@ -70,6 +71,7 @@ export const masterArts = {
     palm_xianglong: xianglongArt,
     claw_jiuyin: jiuyinArt,
     flute_yuxiao: yuxiaoArt,
+    wheel_wulun: wulunArt,
 };
 
 export const masterMoves = Object.entries(masterArts).flatMap(([id, art]) =>
@@ -125,6 +127,14 @@ export function masterTechnique(event, fighter) {
         flute_phoenix: 'rise',
         flute_tide: 'cleave',
         domain_bihai: 'palm',
+        wheel_skip: 'throw',
+        wheel_lob: 'throw',
+        wheel_boomerang: 'throw',
+        wheel_pincer: 'throw',
+        wheel_orbit: 'sweep',
+        wheel_saw: 'cleave',
+        wheel_pentad: 'leap',
+        domain_wulun: 'throw',
     };
     return {
         motion: motionMap[move.style] || 'slash',
@@ -139,6 +149,7 @@ export function masterMotion(event, time, travel, dodged = false, articulated = 
     if (event?.martialArtId === 'palm_xianglong') return xianglongMotion(event, time, travel, dodged, articulated);
     if (event?.martialArtId === 'claw_jiuyin') return jiuyinMotion(event, time, travel, dodged);
     if (event?.martialArtId === 'flute_yuxiao') return yuxiaoMotion(event, time, travel, dodged);
+    if (event?.martialArtId === 'wheel_wulun') return wulunMotion(event, time, travel, dodged);
     const art = masterArts[event?.martialArtId];
     const move = masterMoveFor(event);
     if (!art || !move) return undefined;
@@ -1046,6 +1057,9 @@ export function drawMasterEffects(ctx, event, local, sampleAt, target, dir, impa
     }
     if (event?.martialArtId === 'flute_yuxiao') {
         return drawYuxiaoEffects(ctx, event, local, sampleAt, target, dir, impactAge, hit, width, webEnhanced);
+    }
+    if (event?.martialArtId === 'wheel_wulun') {
+        return drawWulunEffects(ctx, event, local, sampleAt, target, dir, impactAge, hit, width, webEnhanced);
     }
     const art = masterArts[event?.martialArtId];
     const move = masterMoveFor(event);

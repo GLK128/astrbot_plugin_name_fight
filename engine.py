@@ -776,7 +776,8 @@ class CombatEngine:
     def _resolve_turn_start_passives(self, actor: dict[str, Any]) -> list[str]:
         logs: list[str] = []
         for index, passive in enumerate(actor["neigong"].get("passives", [])):
-            if passive.get("type") != "stacking_defense":
+            ptype = passive.get("type")
+            if ptype not in {"stacking_defense", "stacking_offense"}:
                 continue
             key = ("neigong", index)
             max_stacks = max(1, int(passive.get("max_stacks", 1)))
@@ -785,15 +786,26 @@ class CombatEngine:
             if stacks == previous:
                 continue
             actor["passive_usage"][key] = stacks
-            self._upsert_state(
-                actor,
-                {
-                    "type": "stacking_defense",
-                    "duration": 9999,
-                    "def_bonus_ratio": float(passive.get("bonus_per_turn", 0.0)) * stacks,
-                },
-            )
-            self._emit(actor, "status_apply", target=actor.get("_side"), status="stacking_defense",
+            if ptype == "stacking_defense":
+                self._upsert_state(
+                    actor,
+                    {
+                        "type": "stacking_defense",
+                        "duration": 9999,
+                        "def_bonus_ratio": float(passive.get("bonus_per_turn", 0.0)) * stacks,
+                    },
+                )
+            else:
+                self._upsert_state(
+                    actor,
+                    {
+                        "type": "stacking_offense",
+                        "duration": 9999,
+                        "atk_bonus_ratio": float(passive.get("bonus_per_turn", 0.0)) * stacks,
+                        "stacks": stacks,
+                    },
+                )
+            self._emit(actor, "status_apply", target=actor.get("_side"), status=ptype,
                        duration=9999, stacks=stacks, sourceSkill=self._skill_summary(actor, "neigong"))
             message = self._format_effect_message(passive.get("trigger_msg"), actor)
             if message:
@@ -803,21 +815,29 @@ class CombatEngine:
     def _resolve_dodge_effects(self, actor: dict[str, Any]) -> list[str]:
         logs: list[str] = []
         for effect in self._qinggong_effects(actor):
-            if effect.get("type") != "dodge_damage_boost":
-                continue
-            self._upsert_state(
-                actor,
-                {
-                    "type": "next_attack_bonus",
-                    "duration": 9999,
-                    "damage_bonus_ratio": float(effect.get("damage_bonus_ratio", 0.0)),
-                },
-            )
-            self._passive_event(actor, "dodge_damage_boost", "qinggong", status="next_attack_bonus",
-                                speedAfter=self._effective_spd(actor))
-            message = self._format_effect_message(effect.get("trigger_msg"), actor)
-            if message:
-                logs.append(message)
+            etype = effect.get("type")
+            if etype == "dodge_damage_boost":
+                self._upsert_state(
+                    actor,
+                    {
+                        "type": "next_attack_bonus",
+                        "duration": 9999,
+                        "damage_bonus_ratio": float(effect.get("damage_bonus_ratio", 0.0)),
+                    },
+                )
+                self._passive_event(actor, "dodge_damage_boost", "qinggong", status="next_attack_bonus",
+                                    speedAfter=self._effective_spd(actor))
+                message = self._format_effect_message(effect.get("trigger_msg"), actor)
+                if message:
+                    logs.append(message)
+            elif etype == "dodge_gauge_boost":
+                boost = float(effect.get("gauge_boost", 26.0))
+                actor["ag"] = min(100.0, float(actor["ag"]) + boost)
+                self._passive_event(actor, "dodge_gauge_boost", "qinggong", gaugeValue=actor["ag"],
+                                    speedAfter=self._effective_spd(actor))
+                message = self._format_effect_message(effect.get("trigger_msg"), actor)
+                if message:
+                    logs.append(message)
         return logs
 
     def _resolve_action_end_effects(self, actor: dict[str, Any]) -> list[str]:
@@ -887,11 +907,51 @@ class CombatEngine:
         actor["states"] = [state for state in actor["states"] if state.get("type") != "next_attack_bonus"]
         return ["{name} 借着方才腾挪蓄下的劲势，令这一击威力陡增。".format(name=actor["name"])]
 
+    def _detonate_wheel_marks(self, attacker: dict[str, Any], defender: dict[str, Any], stacks: int, scale: float) -> list[str]:
+        if stacks <= 0 or defender["hp"] <= 0:
+            return []
+        defender["states"] = [s for s in defender["states"] if s.get("type") != "wheel_mark"]
+        det_dmg = max(1, int(round(self._effective_atk(attacker) * scale * stacks)))
+        hp_before = int(defender["hp"])
+        defender["hp"] = max(defender.get("_hp_floor", 0), defender["hp"] - det_dmg)
+        logs = [
+            "梵轮印共振炸裂！{attacker} 引爆 {target} 身上 {stacks} 层梵轮印，额外造成 {damage} 点无视防御的震荡真伤！".format(
+                attacker=attacker["name"],
+                target=defender["name"],
+                stacks=stacks,
+                damage=det_dmg,
+            )
+        ]
+        self._hp_event(defender, hp_before, "mark_detonate", source=attacker, amount=det_dmg, stacks=stacks,
+                       sourceSkill=self._skill_summary(attacker, "martial_art"))
+        logs.extend(self._resolve_fatal_block(defender))
+        return logs
+
     def _apply_move_effects(self, attacker: dict[str, Any], defender: dict[str, Any], move: dict[str, Any], part_key: str) -> list[str]:
         logs: list[str] = []
+        if defender.get("hp", 1) <= 0:
+            return logs
         for effect in move.get("effects", []):
             chance = effect.get("chance", 0.0) + effect.get("part_bonus", {}).get(part_key, 0.0)
             if self.rng.random() > chance:
+                continue
+            if effect["type"] == "wheel_mark":
+                existing = self._find_state(defender, "wheel_mark")
+                max_stacks = max(1, int(effect.get("max_stacks", 3)))
+                scale = float(effect.get("detonate_scale", 0.42))
+                stacks = min(max_stacks, (int(existing.get("stacks", 0)) if existing else 0) + 1)
+                if stacks >= max_stacks:
+                    logs.extend(self._detonate_wheel_marks(attacker, defender, stacks, scale))
+                else:
+                    self._upsert_state(
+                        defender,
+                        {"type": "wheel_mark", "duration": 9999, "stacks": stacks, "detonate_scale": scale},
+                    )
+                    self._emit(attacker, "status_apply", target=defender.get("_side"), status="wheel_mark",
+                               duration=9999, stacks=stacks, sourceSkill=self._skill_summary(attacker, "martial_art"))
+                    template = STATE_TEXT.get("wheel_mark")
+                    if template:
+                        logs.append(template.format(target=defender["name"]))
                 continue
             state = {"type": effect["type"], "duration": int(effect.get("duration", 1))}
             if effect["type"] == "weakened":
@@ -912,6 +972,12 @@ class CombatEngine:
             template = STATE_TEXT.get(effect["type"])
             if template:
                 logs.append(template.format(target=defender["name"]))
+        if move.get("detonate_mark") and defender["hp"] > 0:
+            existing = self._find_state(defender, "wheel_mark")
+            if existing is not None:
+                stacks = int(existing.get("stacks", 0))
+                scale = float(move.get("detonate_scale", existing.get("detonate_scale", 0.42)))
+                logs.extend(self._detonate_wheel_marks(attacker, defender, stacks, scale))
         return logs
 
     def _calculate_damage(
@@ -924,15 +990,18 @@ class CombatEngine:
     ) -> tuple[int, bool]:
         atk = self._effective_atk(attacker)
         defense = self._effective_def(defender)
+        armor_pierce = max(0.0, min(1.0, float(move.get("armor_pierce", 0.0))))
+        effective_def = defense * (1.0 - armor_pierce)
         variance = self.rng.uniform(0.92, 1.08)
         move_multiplier = self._move_multiplier(move)
         part_multiplier = BODY_PARTS[part_key]["damage_multiplier"]
         guard_multiplier = defender["neigong"].get("part_guard", {}).get(part_key, 1.0)
-        raw_damage = (atk * move_multiplier * variance * part_multiplier * (1.0 + damage_bonus_ratio)) - (defense * 0.5)
+        raw_damage = (atk * move_multiplier * variance * part_multiplier * (1.0 + damage_bonus_ratio)) - (effective_def * 0.5)
         reduced = raw_damage * guard_multiplier
         minimum = max(1, int(atk * 0.1))
         damage = max(minimum, int(round(reduced)))
-        crit = self._roll(self._effective_crt(attacker))
+        crit_bonus = float(move.get("crit_bonus", 0.0))
+        crit = self._roll(self._effective_crt(attacker) + crit_bonus)
         if crit:
             damage *= 2
         return damage, crit
@@ -969,6 +1038,8 @@ class CombatEngine:
         for state in actor["states"]:
             if state["type"] == "weakened":
                 atk *= state.get("atk_multiplier", 0.85)
+            elif state["type"] == "stacking_offense":
+                atk *= 1.0 + state.get("atk_bonus_ratio", 0.0)
         return atk
 
     def _effective_def(self, actor: dict[str, Any]) -> float:
